@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Twelve teams from 4.3 million matches | Audrey Lyu</title>
 <meta name="description" content="Choosing Olympic doubles teams from 4.3 million match records, where one wrong rating changes a pick. PySpark code, report and video.">
+<meta property="og:image" content="https://audreylyu.github.io/olympic-doubles-selection/img/video.jpg">
 <meta property="og:title" content="Twelve teams from 4.3 million matches">
 <meta property="og:description" content="One wrong rating in 8.6 million records would have changed the roster.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230b6b61'/><path d='M7 22h18M9 17h11M11 12h6' stroke='white' stroke-width='3'/></svg>">
@@ -26,7 +27,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <nav class="bar" aria-label="Site"><div class="wrap">
   <a class="home" href="https://audreylyu.github.io/">Audrey Lyu</a>
-  <a href="#findings">Findings</a><a href="#method">Method</a><!--VIDEO-NAV--><a href="#run">Run it</a>
+  <a href="#findings">Findings</a><a href="#method">Method</a><a href="#video">Video</a><a href="#run">Run it</a>
 </div></nav>
 <main id="main">
 <header class="top"><div class="wrap">
@@ -35,7 +36,7 @@
   <ul class="links">
     <li class="main"><a href="report.pdf">Read the report</a></li>
     <li><a href="https://github.com/AudreyLyu/olympic-doubles-selection">See the code</a></li>
-    <!--VIDEO-BUTTON-->
+    <li><a href="https://youtu.be/sVKoPb_TqeE">Watch the video</a></li>
   </ul>
 </div></header>
 
@@ -85,7 +86,12 @@
   <h2 id="h-proof">How I know the repairs work</h2>
   <p>The data comes in a clean and a corrupted version. After repair, the corrupted version gives the same teams, the same alternates and the same camp as the clean one, at two sizes. Tests repeat this comparison on an invented sample with known errors.</p>
 </div></section>
-<!--VIDEO-SECTION-->
+
+<section id="video"><div class="wrap">
+  <h2>Video walkthrough</h2>
+  <a class="video" href="https://youtu.be/sVKoPb_TqeE"><img src="img/video.jpg" alt=""><span>Watch on YouTube, 4:15</span></a>
+</div></section>
+
 <section id="run"><div class="wrap">
   <h2>Run it yourself</h2>
 <pre>git clone https://github.com/AudreyLyu/olympic-doubles-selection

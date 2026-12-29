@@ -4,7 +4,7 @@ Which pairs should represent the United States and Canada in Olympic doubles, an
 the next Games? This project answers with a short scoring rule and a long look at the records, because one wrong
 rating in 8.6 million would have changed the roster.
 
-[Project page](https://audreylyu.github.io/olympic-doubles-selection/) · [Report (PDF)](docs/report.pdf)<!--VIDEO-->
+[Project page](https://audreylyu.github.io/olympic-doubles-selection/) · [Report (PDF)](docs/report.pdf) · [Video](https://youtu.be/sVKoPb_TqeE)
 
 ## What it does
 
