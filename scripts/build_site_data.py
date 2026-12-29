@@ -11,7 +11,7 @@ import pandas as pd  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE, RAW, DOCS = ROOT / "outputs/250k", ROOT / "outputs/250k_no_repair", ROOT / "docs"
-ACCENT, MARK, GREY, INK, SOFT = "#1d35f0", "#e8321a", "#c5ced4", "#12123a", "#5b5b74"
+ACCENT, MARK, GREY, INK, SOFT = "#6b7d5e", "#a3604f", "#cfd3c6", "#2f2926", "#6b615a"
 plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"], "font.size": 11,
                      "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": SOFT, "axes.labelcolor": INK,
                      "xtick.color": SOFT, "ytick.color": INK, "svg.fonttype": "path"})
