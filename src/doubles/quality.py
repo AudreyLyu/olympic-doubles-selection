@@ -93,14 +93,18 @@ def drop_duplicate_matches(t: dict[str, DataFrame], report: Report) -> dict[str,
 
 
 def restore_side_ratings(t: dict[str, DataFrame], report: Report, repair: bool = True) -> dict[str, DataFrame]:
-    pair = t["side_players"].groupBy(F.col("match_team_id").alias("id")).agg(
-        F.avg(F.col("player_rating_at_match").cast("double")).alias("from_players"), F.count("*").alias("n")).where("n = 2")
-    d = t["sides"].join(pair, "id", "left")
-    wrong = d.where(F.abs(F.col("average_team_rating").cast("double") - F.col("from_players")) > 1)
-    report.add("sides", "rating contradicts the players", wrong.count(), "recomputed from the players" if repair else "used as recorded")
+    rating = F.col("player_rating_at_match").cast("double")
+    pair = (t["side_players"].groupBy(F.col("match_team_id").alias("id"))
+            .agg(F.avg(rating).alias("from_players"), F.count("*").alias("n")).where("n = 2"))
+    d = (t["sides"].join(pair, "id", "left")
+         .withColumn("recorded", F.col("average_team_rating").cast("double")))
+    wrong = d.where(F.abs(F.col("recorded") - F.col("from_players")) > 1)
+    report.add("sides", "rating contradicts the players", wrong.count(),
+               "recomputed from the players" if repair else "used as recorded")
     report.add("sides", "without two player ratings", d.where("from_players IS NULL").count(), "match set aside")
-    return {**t, "sides": d.where("from_players IS NOT NULL").withColumn("rating", F.col("from_players") if repair else F.col("average_team_rating").cast("double"))
-            .drop("average_team_rating", "from_players", "n")}
+    d = d.where("from_players IS NOT NULL")
+    d = d.withColumn("rating", F.col("from_players" if repair else "recorded"))
+    return {**t, "sides": d.drop("average_team_rating", "recorded", "from_players", "n")}
 
 
 def check_references(t: dict[str, DataFrame], report: Report) -> dict[str, DataFrame]:
