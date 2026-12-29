@@ -1,0 +1,124 @@
+\documentclass[sigconf,nonacm,balance=false]{acmart}
+\settopmatter{printacmref=false,printfolios=true}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\graphicspath{{../docs/img/}}
+\input{numbers}
+\makeatletter\newcommand{\rowsfrom}[1]{\@@input #1.tex }\makeatother
+\setlength{\emergencystretch}{1.5em}
+\captionsetup{labelfont=bf,textfont=normalfont}
+\begin{document}
+\title{Twelve Teams from 4.3 Million Matches}
+\subtitle{Selecting Olympic doubles teams when the records contain errors}
+\titlenote{Independent study, December 2026. It grew out of a team course project; see the acknowledgments.}
+\author{Audrey Lyu}
+\affiliation{\institution{Wayne State University, Detroit, Michigan}\country{}}
+\begin{abstract}
+A sports association must choose one primary and one alternate doubles team for each of three divisions in two countries, and a camp of 50 young players. The choice rests on \Matches{} match records from one season. We score teams by their players' current ratings and by the results they achieved against rated opponents, and we test the choice under six other rules. The records contain spelling variants, matches entered twice, and team ratings that contradict the players' own. Repairing them changes one of the twelve picks, because a single opponent had been recorded at 5,000 points instead of 4,384. The repairs are checked against a clean copy of the data at two sizes: after repair, the corrupted copy gives the same teams and the same camp.
+\end{abstract}
+\keywords{data quality, ranking, Elo rating, sensitivity analysis, PySpark}
+\maketitle
+
+\section{The decision}
+The association needs twelve teams: a primary and an alternate for men, women and mixed pairs in the United States and in Canada. No player may appear twice. It also wants a development camp of 25 players per country, aged 25 or under. The data describe \Players{} players, \Teams{} teams and \Matches{} matches played in 2025. All of it is synthetic; the association and its players are fictional.
+
+Two features of the data shape the method. First, most teams are not real candidates. Pairs formed for a single match far outnumber the competitive teams, which play about 33 matches a year. We therefore require at least 20 matches, two active players from the team's own country, and the right genders for the division. \Eligible{} teams qualify.
+
+Second, the ratings fall into two groups (Figure~\ref{fig:ratings}). The median player is rated about \Median, while about \EliteShare{} in 1,000 players form a separate group above 3,000 points. These players mostly meet each other. A percentile would place a team rated 1,900 close to one rated 4,300, although the second would win almost every match. We keep the score on the rating scale for this reason.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{ratings.pdf}
+\caption{\textbf{Two groups of players.} Ratings of \Players{} players, with a logarithmic count. The groups do not overlap.}
+\Description{Histogram of player ratings with a broad group around 1,500 and a small separate group around 4,200.}
+\label{fig:ratings}
+\end{figure}
+
+\begin{table*}[t]
+\caption{\textbf{Recommended roster.} Confidence is high if a team leads the next one by at least 30 points and won at least as often as its rating predicts. It is low if the team won clearly less often than predicted, or fewer than half of its matches.}
+\label{tab:roster}
+\small
+\begin{tabular}{@{}llrrrrcl@{}}
+\toprule
+Group & Place & Team & Current rating & Performance rating & Score & Record & Confidence \\
+\midrule
+\rowsfrom{roster_rows}
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Repairing the records}
+\label{sec:repair}
+The records contain four kinds of errors (Table~\ref{tab:repair}).
+
+\begin{table}[t]
+\caption{\textbf{Errors found in the season's records} and what was done about them.}
+\label{tab:repair}
+\small
+\begin{tabular}{@{}lrl@{}}
+\toprule
+Error & Records & Treatment \\
+\midrule
+Spelling variants & \Spelling & standardized \\
+Matches entered twice & \Duplicates & extra copy dropped \\
+Team rating contradicts the players & \WrongRatings & recomputed \\
+Wrong share of points & \Shares & not used \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Spelling.} The same value appears as ``ad\_hoc'', ``Ad-Hoc'' or ``ad hoc''. Discarding such rows would also discard every match of the teams concerned, so we standardize the text and set aside only values that remain unknown. None did.
+
+\emph{Matches entered twice.} Some matches appear again under a new identifier. A check for repeated identifiers cannot see them. We compare matches by content: date, place, type, the two teams, and the score of every game.
+
+\emph{Ratings that contradict the players.} The rating of a team in a match should be the average of its two players at that time. In \WrongShare\% of the cases the recorded value is far higher than both players. The error is easy to overlook, because each value is plausible by itself. It matters because the opponents of such a team appear to have achieved more than they did. We recompute every team rating from the players.
+
+\paragraph{What the errors would have changed.}
+Without any repair, one of the twelve picks is different. The alternate for the U.S. women would be team \PickRaw{} with a score of \ScoreRaw, ahead of team \PickNow{} with \ScoreNow. One of its opponents had been recorded at 5,000 points, while the two players averaged 4,384. With the right value the score of team \PickRaw{} falls by \Gain{} points to \ScoreRawFixed, and team \PickNow{} is the better choice.
+
+\paragraph{How we know the repairs work.}
+The case provides a clean and a corrupted copy of two smaller seasons, with about 7,000 and 69,000 players. We ran the full selection on all four. In both sizes, the repaired copy gives the same twelve teams, the same ten best teams in every group and the same camp as the clean copy, and no score differs by more than 0.001 points.
+
+\section{Scoring and selection}
+A team's score combines two estimates of its strength,
+\begin{equation}
+\text{score} = 0.6\, r + 0.4\, p, \qquad p = \bar r_{\text{opp}} + 400 \log_{10}\frac{w+\frac12}{l+\frac12}.
+\label{eq:score}
+\end{equation}
+Here $r$ is the average current rating of the two players. The performance rating $p$ is the level at which a record of $w$ wins and $l$ losses against opponents rated $\bar r_{\text{opp}}$ on average would be expected on the Elo scale. The added halves keep the value finite for an unbeaten team. The current rating is steadier, since one season has only about 33 matches per team, so it gets the larger weight.
+
+Three rules turn scores into a roster. The best team of a group is its primary, and the next best team that shares no player with a team already chosen is the alternate. If the best team won clearly less than its rating predicts, and a team without this problem scores within 30 points, that team goes first. A gap of 30 points corresponds to a 54 to 46 chance, close to a coin toss, so results may decide.
+
+
+Table~\ref{tab:roster} shows the result. The results rule decides one place: for Canada's mixed pairs, the team with the highest score had a losing record, and the second team, 18 points behind, goes first.
+
+\section{Would another rule choose other teams?}
+\begin{table}[H]
+\caption{\textbf{Picks that change under other rules,} out of six primaries and six alternates.}
+\label{tab:rules}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Rule & Primaries & Alternates \\
+\midrule
+\rowsfrom{rule_rows}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Moderate changes of the weights leave all six primaries in place (Table~\ref{tab:rules}). The choice is less stable when a rule changes who may take part. Requiring 30 matches removes several of the strongest teams, among them the primary for Canada's men with 21 wins and 3 losses. The association should confirm this minimum before it accepts the list. In several groups the primary and the alternate are only a few points apart, and Table~\ref{tab:roster} marks these cases as moderate.
+
+\section{The development camp}
+The camp looks ahead. Players aged 25 or under with at least 20 matches are ranked by their latest rating plus the gain over the season, and players on the roster are excluded. In the United States all \EliteUS{} places go to players who are already in the upper group of Figure~\ref{fig:ratings}. In Canada \EliteCA{} do, and the others are the best of the main group. Fast improvers around 1,800 points remain far below Olympic level.
+
+\section{Limitations}
+The ratings come from the association, and how it computes them is not documented. The data cover one year, so a trend over several seasons cannot be seen. Injuries, travel and the wish of two players to continue together are not recorded. Several leading teams include players over 50; the rules allow it, and the report does not filter by age. The weights of 60 and 40 are a judgment, which is why the alternatives are reported next to the result.
+
+\section*{Code and Use of AI Tools}
+The code, the results and an invented sample dataset with the same kinds of errors are at \url{https://github.com/AudreyLyu/olympic-doubles-selection}. I used AI assistants to help write and review code and to draft and edit the text. I am responsible for the method, the numbers and the conclusions.
+
+\begin{acks}
+This study grew out of a team project in DSB 6000, Data Science Strategy and Leadership, at Wayne State University. The case and its synthetic data were created by Brett Vermette. For this version I wrote new code for reading, repairing and checking the records and ran the selection again. I thank my teammates Ashana Durham, Tahmid Islam and Nikhil Pillai.
+\end{acks}
+\end{document}

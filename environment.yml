@@ -1,0 +1,12 @@
+name: doubles
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - openjdk=17
+  - pyspark=4.0
+  - pyarrow
+  - pandas
+  - matplotlib-base
+  - pytest

@@ -1,0 +1,22 @@
+table,check,rows,action
+teams,rows read,4470297,
+members,rows read,8940594,
+players,rows read,344170,
+matches,rows read,4310550,
+sides,rows read,8621100,
+side_players,rows read,17242200,
+games,rows read,6465310,
+teams,spelling variants,8940,repaired
+teams,unknown value,0,set aside
+players,spelling variants,1509,repaired
+players,unknown value,0,set aside
+matches,spelling variants,18814,repaired
+matches,unknown value,0,set aside
+matches,same match entered twice,5381,extra copy dropped
+sides,rating contradicts the players,25869,recomputed from the players
+sides,without two player ratings,0,match set aside
+sides,team not found,0,match set aside
+matches,without two sides,0,set aside
+games,impossible score,0,reported
+games,wrong share of points,19393,"ignored, recomputed from the score"
+matches,rows used,4305169,

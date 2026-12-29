@@ -1,0 +1,19 @@
+{
+ "eligible_teams": 104523,
+ "players": 344170,
+ "matches": 4305169,
+ "median_rating": 1500.557,
+ "elite_share": 0.0031238035042511682,
+ "checks": {
+  "one primary and one alternate in each of six groups": true,
+  "24 different roster players": true,
+  "scores recompute from their parts": true,
+  "ranks run without gaps": true,
+  "every scored team has enough matches": true,
+  "25 camp players per country": true,
+  "camp players are 25 or younger": true,
+  "no camp player is on the roster": true,
+  "the base scenario equals the roster": true
+ },
+ "seconds": 553
+}

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twelve teams from 4.3 million matches | Audrey Lyu</title>
+<meta name="description" content="Choosing Olympic doubles teams from 4.3 million match records, where one wrong rating changes a pick. PySpark code, report and video.">
+<meta property="og:title" content="Twelve teams from 4.3 million matches">
+<meta property="og:description" content="One wrong rating in 8.6 million records would have changed the roster.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230b6b61'/><path d='M7 22h18M9 17h11M11 12h6' stroke='white' stroke-width='3'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.choices button { font: 600 16px/1.2 var(--sans); padding: 9px 14px; border: 1px solid var(--accent); border-radius: 4px; background: #fff; color: var(--accent); cursor: pointer; }
+.choices button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+#say { font-size: 19px; color: var(--ink); min-height: 3em; margin-bottom: 14px; }
+#picks td { font-variant-numeric: tabular-nums; } #picks td small { color: var(--soft); font-size: 14.5px; margin-left: 8px; font-weight: 400; }
+#picks td.new { background: #fbeae5; color: #8d2f1b; font-weight: 600; } #picks td, #picks th { text-align: left; }
+.one { font: 600 21px/1.4 var(--serif); color: var(--ink); border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); padding: 16px 0; margin: 0 0 14px; }
+.one b { color: var(--mark); }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="bar" aria-label="Site"><div class="wrap">
+  <a class="home" href="https://audreylyu.github.io/">Audrey Lyu</a>
+  <a href="#findings">Findings</a><a href="#method">Method</a><!--VIDEO-NAV--><a href="#run">Run it</a>
+</div></nav>
+<main id="main">
+<header class="top"><div class="wrap">
+  <h1>Twelve teams from 4.3 million matches</h1>
+  <p class="lede">Which pairs should represent the United States and Canada in Olympic doubles? The scoring takes one line. Getting the records right decided one of the twelve picks.</p>
+  <ul class="links">
+    <li class="main"><a href="report.pdf">Read the report</a></li>
+    <li><a href="https://github.com/AudreyLyu/olympic-doubles-selection">See the code</a></li>
+    <!--VIDEO-BUTTON-->
+  </ul>
+</div></header>
+
+<section aria-labelledby="h-picks"><div class="wrap">
+  <h2 id="h-picks">Would another rule pick other teams?</h2>
+  <div class="choices" role="group" aria-label="Selection rule" id="choices"></div>
+  <p id="say" aria-live="polite"></p>
+  <div class="scroll"><table id="picks"><thead><tr><th>Group</th><th>Primary team</th><th>Alternate team</th></tr></thead><tbody></tbody></table></div>
+  <figcaption>Team numbers with their 2025 record. Marked cells differ from the recommended roster. <a href="roster.csv">Roster</a> and <a href="sensitivity.csv">all scenarios</a> as CSV.</figcaption>
+</div></section>
+
+<section id="findings"><div class="wrap">
+  <h2>What mattered</h2>
+  <div class="findings">
+    <div class="finding">
+      <div><h3>One wrong record would have changed the roster</h3>
+      <p>In one match, a team was recorded with a rating of 5,000. Its two players averaged 4,384 that day. The error made the winners look stronger than they were and put them ahead of the right alternate for the U.S. women.</p></div>
+      <div><p class="one">Recorded rating 5,000. Rating of the two players 4,384. Effect on the winners’ score <b>+11 points</b>, enough to pass a team that was 2 points better.</p>
+      <p>The same check found 25,869 ratings that contradict the players, and 5,381 matches entered twice. <a href="data_quality.csv">Full list of checks</a>.</p></div>
+    </div>
+    <div class="finding">
+      <div><h3>A small elite plays a different game</h3>
+      <p>About 3 in 1,000 players are rated above 3,000, and they mostly play each other. Percentile ranks hide the gap between 1,900 and 4,300. The score therefore stays on the rating scale.</p></div>
+      <figure class="frame"><img src="img/ratings.svg" alt="Histogram of 344,170 player ratings on a log scale: a broad group around 1,500 and a separate elite group around 4,200."></figure>
+    </div>
+    <div class="finding">
+      <div><h3>The answer holds when the weights move, less so when the rules do</h3>
+      <p>With equal weights for ratings and results, one of twelve picks changes. Asking for 30 matches instead of 20 changes ten. The report names every place where the choice of rule matters.</p></div>
+      <div class="scroll"><table><thead><tr><th>Rule</th><th>Picks that change</th></tr></thead><tbody id="counts"></tbody></table></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="method"><div class="wrap">
+  <h2>How a team is chosen</h2>
+  <dl class="steps">
+    <div><dt>Repair</dt><dd>Standardize spelling, drop matches entered twice, and recompute each team’s rating from its two players. Every change is counted.</dd></div>
+    <div><dt>Qualify</dt><dd>Two active players from the team’s country, the right division, and at least 20 matches in 2025. 104,523 teams qualify.</dd></div>
+    <div><dt>Score</dt><dd>60% current rating, 40% performance rating: the level at which this record against these opponents would be expected.</dd></div>
+    <div><dt>Check results</dt><dd>If the top team lost more than its rating predicts, a team within 30 points without that problem goes first.</dd></div>
+    <div><dt>Fill places</dt><dd>One primary and one alternate for each country and division. No player appears twice.</dd></div>
+    <div><dt>Look ahead</dt><dd>A camp of 25 players per country, aged 25 or under, ranked by rating plus the gain over the season.</dd></div>
+  </dl>
+</div></section>
+
+<section aria-labelledby="h-proof"><div class="wrap">
+  <h2 id="h-proof">How I know the repairs work</h2>
+  <p>The data comes in a clean and a corrupted version. After repair, the corrupted version gives the same teams, the same alternates and the same camp as the clean one, at two sizes. Tests repeat this comparison on an invented sample with known errors.</p>
+</div></section>
+<!--VIDEO-SECTION-->
+<section id="run"><div class="wrap">
+  <h2>Run it yourself</h2>
+<pre>git clone https://github.com/AudreyLyu/olympic-doubles-selection
+cd olympic-doubles-selection
+conda env create -f environment.yml
+conda activate doubles
+pip install -e . --no-deps
+python -m doubles.sample --out data/sample
+python -m doubles.run --data data/sample --out outputs/sample
+pytest</pre>
+  <p>The match records belong to the course and are not included. The sample generator invents a small dataset with the same layout and the same kinds of errors.</p>
+</div></section>
+</main>
+<footer><div class="wrap">
+  <p>By Audrey Lyu, 2026. This independent version grew out of a team project in Data Science Strategy and Leadership (DSB 6000) at Wayne State University. The code here is my own.</p>
+  <p>The case and its synthetic data were created by Brett Vermette. The players, teams and association are fictional. Thanks to my teammates Ashana Durham, Tahmid Islam and Nikhil Pillai.</p>
+</div></footer>
+<script src="data.js"></script>
+<script>
+const RULES = [
+  ["base", "Recommended", "Score is 60% rating and 40% results, with at least 20 matches."],
+  ["records_as_they_are", "Records left as they are", "No repairs: wrong ratings and matches entered twice stay in the data."],
+  ["weights_50_50", "Equal weights", "Ratings and results count the same."],
+  ["weights_40_60", "Results count more", "40% rating and 60% results."],
+  ["rating_only", "Ratings only", "Results are ignored."],
+  ["results_only", "Results only", "Ratings are ignored."],
+  ["min_30_matches", "At least 30 matches", "Teams with 20 to 29 matches drop out."],
+  ["no_guardrail", "No results check", "The top score always goes first."]
+];
+const DIV = { mens: "men", womens: "women", mixed: "mixed" }, LAND = { US: "United States", CA: "Canada" };
+const box = document.getElementById("choices"), body = document.querySelector("#picks tbody"), say = document.getElementById("say");
+const record = {}; PLACES.forEach((p, i) => record[PICKS.base[i]] = `${FACTS[i].wins}–${FACTS[i].losses}`);
+const changed = k => PICKS[k].filter((t, i) => t !== PICKS.base[i]).length;
+function show(rule) {
+  const [key, , text] = RULES.find(r => r[0] === rule), n = changed(key);
+  box.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === key));
+  say.textContent = text + (key === "base" ? "" : n === 0 ? " No pick changes." : n === 1 ? " One of twelve picks changes." : ` ${n} of twelve picks change.`);
+  body.innerHTML = "";
+  for (let i = 0; i < PLACES.length; i += 2) {
+    const tr = body.insertRow();
+    tr.insertCell().textContent = `${LAND[PLACES[i].country_code]}, ${DIV[PLACES[i].division]}`;
+    for (const j of [i, i + 1]) {
+      const td = tr.insertCell(), t = PICKS[key][j];
+      td.textContent = t;
+      if (record[t]) { const s = document.createElement("small"); s.textContent = record[t]; td.append(s); }
+      if (t !== PICKS.base[j]) td.className = "new";
+    }
+  }
+}
+RULES.forEach(([k, label]) => { const b = document.createElement("button"); b.type = "button"; b.dataset.k = k; b.textContent = label; b.onclick = () => show(k); box.append(b); });
+const counts = document.getElementById("counts");
+RULES.slice(2).map(r => [r[1], changed(r[0])]).sort((a, b) => a[1] - b[1]).forEach(([l, n]) => { const tr = counts.insertRow(); tr.insertCell().textContent = l; tr.insertCell().textContent = `${n} of 12`; });
+show("base");
+</script>
+</body>
+</html>

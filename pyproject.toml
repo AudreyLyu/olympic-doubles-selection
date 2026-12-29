@@ -1,0 +1,16 @@
+[project]
+name = "doubles"
+version = "1.0.0"
+description = "Selecting Olympic doubles teams from match records: data quality, scoring, roster rules and sensitivity"
+requires-python = ">=3.11"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::Warning:pyspark"]
